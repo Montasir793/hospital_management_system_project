@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CurePoint Hospital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .sidebar-link { transition: background-color 0.2s; cursor: pointer; }
+        .sidebar-link:hover { background-color: #2d3748; }
+        .active-link { background-color: #4a5568; }
+        .form-input { display: block; width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; }
+        .form-label { display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem; }
+        .btn-primary { background-color: #2563eb; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; transition: background-color 0.2s; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 2rem; border-radius: 0.5rem; width: 50%; max-width: 600px; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- Login Screen -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-800">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-96">
+            <div class="text-center mb-8">
+                <i class="fas fa-hospital-user text-slate-800 text-5xl mb-4"></i>
+                <h1 class="text-2xl font-bold text-gray-800">CurePoint Hospital</h1>
+                <p class="text-gray-500">Enter your credentials to continue</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="form-label">Username</label>
+                    <input type="text" id="login-username" class="form-input" placeholder="e.g. admin or drsmith" required>
+                </div>
+                <div>
+                    <label class="form-label">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="w-full bg-slate-800 text-white py-2 rounded-lg hover:bg-slate-700 transition font-bold">
+                    Login
+                </button>
+            </form>
+          
+               
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Layout (Hidden until login) -->
+    <div id="main-app" class="flex h-screen hidden">
+        <!-- Sidebar -->
+        <div class="w-64 bg-slate-800 text-white flex flex-col">
+            <div class="p-6 text-2xl font-bold border-b border-slate-700">
+                <i class="fas fa-hospital-user mr-2"></i>CurePoint Hospital
+            </div>
+            <nav class="flex-1 mt-4">
+                <div onclick="showSection('dashboard')" class="sidebar-link flex items-center p-4 active-link" id="link-dashboard">
+                    <i class="fas fa-chart-line mr-3"></i> Dashboard
+                </div>
+                <div onclick="showSection('patients')" class="sidebar-link flex items-center p-4" id="link-patients">
+                    <i class="fas fa-user-injured mr-3"></i> Patients
+                </div>
+                <div onclick="showSection('doctors')" class="sidebar-link flex items-center p-4" id="link-doctors">
+                    <i class="fas fa-user-md mr-3"></i> Doctors
+                </div>
+                <div onclick="showSection('appointments')" class="sidebar-link flex items-center p-4" id="link-appointments">
+                    <i class="fas fa-calendar-check mr-3"></i> Appointments
+                </div>
+                <div onclick="showSection('admissions')" class="sidebar-link flex items-center p-4" id="link-admissions">
+                    <i class="fas fa-bed mr-3"></i> Admissions
+                </div>
+                <div onclick="showSection('rooms')" class="sidebar-link flex items-center p-4" id="link-rooms">
+                    <i class="fas fa-hospital mr-3"></i> Rooms
+                </div>
+                <div onclick="showSection('billing')" class="sidebar-link flex items-center p-4" id="link-billing">
+                    <i class="fas fa-file-invoice-dollar mr-3"></i> Billing
+                </div>
+                <div onclick="showSection('history')" class="sidebar-link flex items-center p-4" id="link-history">
+                    <i class="fas fa-history mr-3"></i> Medical History
+                </div>
+            </nav>
+            <div class="p-4 border-t border-slate-700 space-y-2">
+                <div class="text-xs text-slate-400">v2.0</div>
+                <button onclick="logout()" class="w-full text-left text-red-400 hover:text-red-300 text-sm">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="bg-white shadow-sm p-4 flex justify-between items-center">
+                <h2 id="section-title" class="text-xl font-semibold text-gray-800">Dashboard</h2>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p id="user-display-name" class="text-sm font-bold text-gray-800"></p>
+                        <p id="user-display-role" class="text-xs text-gray-500"></p>
+                    </div>
+                    <img id="user-avatar" src="" class="w-8 h-8 rounded-full">
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-6">
+                <!-- Dashboard -->
+                <div id="section-dashboard" class="space-y-6">
+                    <div id="stats-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-blue-100 rounded-full text-blue-500 mr-4"><i class="fas fa-users fa-lg"></i></div>
+                                <div><p class="text-gray-500 text-sm">Total Patients</p><h3 id="stat-patients" class="text-2xl font-bold">0</h3></div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-green-100 rounded-full text-green-500 mr-4"><i class="fas fa-user-md fa-lg"></i></div>
+                                <div><p class="text-gray-500 text-sm">Total Doctors</p><h3 id="stat-doctors" class="text-2xl font-bold">0</h3></div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-purple-100 rounded-full text-purple-500 mr-4"><i class="fas fa-money-bill-wave fa-lg"></i></div>
+                                <div><p class="text-gray-500 text-sm">Total Revenue</p><h3 id="stat-revenue" class="text-2xl font-bold">৳0</h3></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="admin-actions" class="bg-white p-6 rounded-lg shadow-md">
+                        <h4 class="text-lg font-semibold mb-4">Quick Actions</h4>
+                        <div class="flex flex-wrap gap-4">
+                            <button onclick="openModal('patient-modal')" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"><i class="fas fa-user-plus mr-2"></i>New Patient</button>
+                            <button onclick="openModal('doctor-modal')" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition"><i class="fas fa-user-md mr-2"></i>New Doctor</button>
+                            <button onclick="openModal('appointment-modal')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition"><i class="fas fa-calendar-plus mr-2"></i>New Appointment</button>
+                            <button onclick="openModal('admission-modal')" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition"><i class="fas fa-bed mr-2"></i>Admit Patient</button>
+                            <button onclick="openModal('billing-modal')" class="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 transition"><i class="fas fa-file-invoice-dollar mr-2"></i>Generate Bill</button>
+                        </div>
+                    </div>
+
+                    <div id="doctor-summary" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h4 class="text-lg font-semibold mb-4 text-blue-600"><i class="fas fa-clock mr-2"></i>Due Appointments</h4>
+                            <div id="due-appointments-list" class="space-y-3"></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h4 class="text-lg font-semibold mb-4 text-red-600"><i class="fas fa-bed mr-2"></i>My Admitted Patients</h4>
+                            <div id="my-admissions-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tables -->
+                <div id="section-patients" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Patients List</h4>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <input type="text" placeholder="Search patients..." class="form-input text-sm" onkeyup="loadData('patients', this.value)">
+                            <button onclick="openModal('patient-modal')" class="btn-primary whitespace-nowrap admin-only"><i class="fas fa-plus mr-2"></i>Add Patient</button>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Gender</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Phone</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th></tr></thead><tbody id="patients-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-doctors" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Doctors List</h4>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <input type="text" placeholder="Search doctors..." class="form-input text-sm" onkeyup="loadData('doctors', this.value)">
+                            <button onclick="openModal('doctor-modal')" class="btn-primary whitespace-nowrap admin-only"><i class="fas fa-plus mr-2"></i>Add Doctor</button>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Specialization</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th></tr></thead><tbody id="doctors-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-appointments" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Appointments</h4>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <input type="text" placeholder="Search appointments..." class="form-input text-sm" onkeyup="loadData('appointments', this.value)">
+                            <button onclick="openModal('appointment-modal')" class="btn-primary whitespace-nowrap admin-only"><i class="fas fa-plus mr-2"></i>New Appointment</button>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date/Time</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Patient</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Doctor</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th></tr></thead><tbody id="appointments-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-admissions" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Admissions</h4>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <input type="text" placeholder="Search admissions..." class="form-input text-sm" onkeyup="loadData('admissions', this.value)">
+                            <button onclick="openModal('admission-modal')" class="btn-primary whitespace-nowrap admin-only"><i class="fas fa-plus mr-2"></i>Admit Patient</button>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Patient</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Doctor</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Room</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th></tr></thead><tbody id="admissions-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-rooms" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Rooms Availability</h4>
+                        <input type="text" placeholder="Search rooms..." class="form-input text-sm w-full sm:w-auto" onkeyup="loadData('rooms', this.value)">
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Room #</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Beds</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th></tr></thead><tbody id="rooms-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-billing" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 flex flex-col sm:flex-row justify-between items-center border-b gap-4">
+                        <h4 class="text-lg font-semibold">Billing Records</h4>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <button onclick="syncRoomCharges()" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700 admin-only"><i class="fas fa-sync mr-2"></i>Sync Room Charges</button>
+                            <input type="text" placeholder="Search bills by name..." class="form-input text-sm" onkeyup="loadData('billing', this.value)">
+                            <button onclick="openModal('billing-modal')" class="btn-primary whitespace-nowrap admin-only"><i class="fas fa-plus mr-2"></i>Generate Bill</button>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Patient</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th></tr></thead><tbody id="billing-table-body" class="divide-y"></tbody></table>
+                </div>
+
+                <div id="section-history" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                            <h4 class="text-lg font-semibold">Medical History Search</h4>
+                            <div class="flex gap-2 w-full sm:w-auto">
+                                <input type="text" id="history-search-input" placeholder="Search in history..." class="form-input text-sm" onkeyup="fetchMedicalHistory(document.getElementById('history-patient-search').value, this.value)">
+                                <button onclick="openModal('history-modal')" class="btn-primary whitespace-nowrap"><i class="fas fa-plus mr-2"></i>New Clinical Entry</button>
+                            </div>
+                        </div>
+                        <select id="history-patient-search" onchange="fetchMedicalHistory(this.value)" class="form-input">
+                            <option value="">Select Patient to View History</option>
+                        </select>
+                    </div>
+                    <div id="history-container" class="space-y-4">
+                        <!-- History cards will be loaded here -->
+                        <div class="bg-white p-8 text-center text-gray-500 rounded-lg shadow-md">
+                            Select a patient above to view their clinical medical records.
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="patient-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Add New Patient</h3>
+            <form id="patient-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="form-label">First Name</label><input type="text" name="first_name" class="form-input" required></div>
+                    <div><label class="form-label">Last Name</label><input type="text" name="last_name" class="form-input" required></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="form-label">DOB</label><input type="date" name="date_of_birth" class="form-input"></div>
+                    <div><label class="form-label">Gender</label><select name="gender" class="form-input"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                </div>
+                <input type="tel" name="phone_number" placeholder="Phone" class="form-input" required>
+                <input type="email" name="email" placeholder="Email" class="form-input" required>
+                <input type="text" name="address" placeholder="Address" class="form-input" required>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('patient-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button>
+                    <button type="submit" class="btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="doctor-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Add New Doctor</h3>
+            <form id="doctor-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="form-label">First Name</label><input type="text" name="first_name" class="form-input" required></div>
+                    <div><label class="form-label">Last Name</label><input type="text" name="last_name" class="form-input" required></div>
+                </div>
+                <input type="text" name="specialization" placeholder="Specialization" class="form-input">
+                <select id="doctor-dep-select" name="department_id" class="form-input"></select>
+                <input type="text" name="license_number" placeholder="License #" class="form-input">
+                <input type="tel" name="phone_number" placeholder="Phone" class="form-input">
+                <input type="email" name="email" placeholder="Email" class="form-input">
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('doctor-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button>
+                    <button type="submit" class="btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="appointment-modal" class="modal"><div class="modal-content"><h3 class="text-xl font-bold mb-4">New Appointment</h3><form id="appointment-form" class="space-y-4"><select id="appt-patient-select" name="patient_id" class="form-input" required></select><select id="appt-doctor-select" name="doctor_id" class="form-input" required></select><div class="grid grid-cols-2 gap-4"><div><label class="form-label">Date</label><input type="date" name="appointment_date" class="form-input" required></div><div><label class="form-label">Time</label><input type="time" name="appointment_time" class="form-input" required></div></div><input type="text" name="reason" placeholder="Reason" class="form-input"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal('appointment-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button><button type="submit" class="btn-primary">Schedule</button></div></form></div></div>
+
+    <div id="admission-modal" class="modal"><div class="modal-content"><h3 class="text-xl font-bold mb-4">Admit Patient</h3><form id="admission-form" class="space-y-4"><select id="adm-patient-select" name="patient_id" class="form-input" required></select><select id="adm-doctor-select" name="doctor_id" class="form-input" required></select><select id="adm-room-select" name="room_id" class="form-input" required></select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal('admission-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button><button type="submit" class="btn-primary">Admit</button></div></form></div></div>
+
+    <div id="billing-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Generate Bill</h3>
+            <form id="billing-form" class="space-y-4">
+                <select id="bill-patient-select" name="patient_id" class="form-input" required></select>
+                <div class="border p-2 rounded">
+                    <p class="text-sm font-bold mb-2">Standard Services</p>
+                    <div id="services-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                </div>
+                <div class="border p-2 rounded bg-gray-50">
+                    <p class="text-sm font-bold mb-2">Other Charges (Manual)</p>
+                    <div id="others-list" class="space-y-2">
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="Description" class="form-input text-sm other-desc">
+                            <input type="number" placeholder="Amount" class="form-input text-sm w-32 other-amount">
+                            <button type="button" onclick="addOtherChargeRow()" class="text-blue-600 px-2"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('billing-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button>
+                    <button type="submit" class="btn-primary">Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="history-modal" class="modal"><div class="modal-content"><h3 class="text-xl font-bold mb-4">New Medical Record Entry</h3><form id="history-form" class="space-y-4"><select id="hist-patient-select" name="patient_id" class="form-input" required></select><select id="hist-doctor-select" name="doctor_id" class="form-input" required></select><input type="text" name="diagnosis" placeholder="Diagnosis" class="form-input" required><textarea name="treatment" placeholder="Treatment" class="form-input" rows="2" required></textarea><textarea name="notes" placeholder="Additional Clinical Notes" class="form-input" rows="2"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="closeModal('history-modal')" class="bg-gray-200 px-4 py-2 rounded">Cancel</button><button type="submit" class="btn-primary">Save Record</button></div></form></div></div>
+
+    <script>
+        // Use relative path so it works on any IP/device automatically
+        const API = window.location.origin + '/api';
+        let currentUser = null;
+
+        // Auth Logic
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                const res = await fetch(`${API}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    currentUser = data.user;
+                    localStorage.setItem('hms_user', JSON.stringify(currentUser));
+                    initApp();
+                } else {
+                    alert('Invalid username or password');
+                }
+            } catch (err) {
+                alert('Backend not running. Please start app.py');
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('hms_user');
+            window.location.reload();
+        }
+
+        function initApp() {
+            const savedUser = localStorage.getItem('hms_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                document.getElementById('user-display-name').innerText = currentUser.username;
+                document.getElementById('user-display-role').innerText = currentUser.role;
+                document.getElementById('user-avatar').src = `https://ui-avatars.com/api/?name=${currentUser.username}&background=random`;
+                
+                // Role-based UI visibility
+                if (currentUser.role === 'Doctor') {
+                    document.getElementById('stats-container').classList.add('hidden');
+                    document.getElementById('admin-actions').classList.add('hidden');
+                    document.getElementById('doctor-summary').classList.remove('hidden');
+                    document.getElementById('link-doctors').classList.add('hidden');
+                    document.getElementById('link-rooms').classList.add('hidden');
+                    document.getElementById('link-billing').classList.add('hidden');
+                    
+                    // Hide all "admin-only" buttons
+                    document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                } else {
+                    document.getElementById('stats-container').classList.remove('hidden');
+                    document.getElementById('link-doctors').classList.remove('hidden');
+                    document.getElementById('admin-actions').classList.remove('hidden');
+                    document.getElementById('doctor-summary').classList.add('hidden');
+                    document.getElementById('link-rooms').classList.remove('hidden');
+                    document.getElementById('link-billing').classList.remove('hidden');
+                    document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                }
+                
+                showSection('dashboard');
+            }
+        }
+
+        window.onload = initApp;
+
+        function openModal(id) { document.getElementById(id).style.display = 'block'; loadSelects(); }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function showSection(id) {
+            document.querySelectorAll('main > div').forEach(div => div.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active-link'));
+            document.getElementById('section-' + id).classList.remove('hidden');
+            document.getElementById('link-' + id).classList.add('active-link');
+            document.getElementById('section-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+            loadData(id);
+        }
+
+        async function updateBillStatus(billId, status) {
+            try {
+                const res = await fetch(`${API}/bills/${billId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payment_status: status })
+                });
+                if (res.ok) {
+                    alert('Bill updated successfully!');
+                    loadData('billing');
+                    fetchStats();
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + err.error);
+                }
+            } catch (err) {
+                alert('Connection failed.');
+            }
+        }
+
+        async function updateAppointmentStatus(apptId, status) {
+            try {
+                const res = await fetch(`${API}/appointments/${apptId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: status })
+                });
+                if (res.ok) {
+                    alert('Appointment updated successfully!');
+                    loadData('appointments');
+                    loadData('dashboard');
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + err.error);
+                }
+            } catch (err) {
+                alert('Connection failed.');
+            }
+        }
+
+        async function syncRoomCharges() {
+            try {
+                const res = await fetch(`${API}/bills/sync-room-charges`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    alert(data.message);
+                    loadData('billing');
+                    loadData('dashboard');
+                } else {
+                    alert('Sync failed.');
+                }
+            } catch (err) { alert('Connection failed.'); }
+        }
+
+        async function releasePatient(admissionId) {
+            try {
+                const res = await fetch(`${API}/admissions/${admissionId}/discharge`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (res.ok) {
+                    alert('Patient released successfully!');
+                    loadData('admissions');
+                    loadData('rooms');
+                    loadData('dashboard');
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + err.error);
+                }
+            } catch (err) {
+                alert('Connection failed.');
+            }
+        }
+
+        async function removeDoctor(doctorId) {
+            if (!confirm('Are you sure you want to remove this doctor?')) return;
+            try {
+                const res = await fetch(`${API}/doctors/${doctorId}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    alert('Doctor removed successfully!');
+                    loadData('doctors');
+                    loadData('dashboard');
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + err.error);
+                }
+            } catch (err) {
+                alert('Connection failed.');
+            }
+        }
+
+        async function loadData(id, search = '') {
+            let baseUrl = API + '/' + id;
+            if (id === 'dashboard') baseUrl = API + '/stats';
+            if (id === 'billing') baseUrl = API + '/bills';
+            
+            const params = new URLSearchParams();
+            if (currentUser && currentUser.role === 'Doctor') {
+                params.append('doctor_id', currentUser.doctor_id);
+            }
+            if (search) params.append('search', search);
+            
+            const url = baseUrl + (params.toString() ? '?' + params.toString() : '');
+            
+            if (id === 'dashboard') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('stat-patients').innerText = data.total_patients;
+                document.getElementById('stat-doctors').innerText = data.total_doctors;
+                document.getElementById('stat-revenue').innerText = '৳' + data.total_revenue.toLocaleString();
+                
+                if (currentUser && currentUser.role === 'Doctor') {
+                    loadDoctorSummary();
+                }
+            } else if (id === 'patients') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('patients-table-body').innerHTML = data.map(p => `
+                    <tr>
+                        <td class="px-6 py-4">${p.patient_id}</td>
+                        <td class="px-6 py-4 font-medium">${p.first_name} ${p.last_name}</td>
+                        <td class="px-6 py-4">${p.gender}</td>
+                        <td class="px-6 py-4">${p.phone_number}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="viewPatientHistory(${p.patient_id})" class="text-blue-600 hover:text-blue-900 text-sm font-medium"><i class="fas fa-history mr-1"></i>History</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else if (id === 'doctors') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('doctors-table-body').innerHTML = data.map(d => `
+                    <tr>
+                        <td class="px-6 py-4">${d.doctor_id}</td>
+                        <td class="px-6 py-4 font-medium">Dr. ${d.first_name} ${d.last_name}</td>
+                        <td class="px-6 py-4">${d.specialization}</td>
+                        <td class="px-6 py-4">${d.department_name || 'N/A'}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="removeDoctor(${d.doctor_id})" class="text-red-600 hover:text-red-900 admin-only"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else if (id === 'appointments') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('appointments-table-body').innerHTML = data.map(a => `
+                    <tr>
+                        <td class="px-6 py-4">${a.appointment_date} ${a.appointment_time}</td>
+                        <td class="px-6 py-4">${a.patient_name}</td>
+                        <td class="px-6 py-4">Dr. ${a.doctor_name}</td>
+                        <td class="px-6 py-4">
+                            
+<span class="px-2 py-1 rounded-full text-xs ${a.status==='Completed'?'bg-green-100 text-green-800':(a.status==='Cancelled'?'bg-red-100 text-red-800':(a.status==='Expired'?'bg-gray-100 text-gray-800':'bg-yellow-100 text-yellow-800'))}">
+    ${a.status}
+</span>
+
+                        </td>
+                        <td class="px-6 py-4 space-x-2">
+                            ${a.status === 'Scheduled' ? `
+                                <button onclick="updateAppointmentStatus(${a.appointment_id}, 'Completed')" class="text-green-600 hover:text-green-900 text-sm font-medium"><i class="fas fa-check-circle mr-1"></i>Complete</button>
+                                <button onclick="updateAppointmentStatus(${a.appointment_id}, 'Cancelled')" class="text-red-600 hover:text-red-900 text-sm font-medium"><i class="fas fa-times-circle mr-1"></i>Cancel</button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else if (id === 'admissions') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('admissions-table-body').innerHTML = data.map(a => `
+                    <tr>
+                        <td class="px-6 py-4">${a.patient_name}</td>
+                        <td class="px-6 py-4">Dr. ${a.doctor_name}</td>
+                        <td class="px-6 py-4">Room ${a.room_number}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 rounded-full text-xs ${a.status==='Admitted'?'bg-red-100 text-red-800':'bg-green-100 text-green-800'}">
+                                ${a.status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            ${a.status === 'Admitted' ? `<button onclick="releasePatient(${a.admission_id})" class="text-blue-600 hover:text-blue-900 text-sm font-medium admin-only"><i class="fas fa-door-open mr-1"></i>Release</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else if (id === 'rooms') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('rooms-table-body').innerHTML = data.map(r => `<tr><td class="px-6 py-4">${r.room_number}</td><td class="px-6 py-4">${r.room_type}</td><td class="px-6 py-4">${r.beds_occupied}/${r.bed_capacity}</td><td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs ${r.status==='Available'?'bg-green-100':'bg-red-100'}">${r.status}</span></td></tr>`).join('');
+            } else if (id === 'billing') {
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('billing-table-body').innerHTML = data.map(b => `
+                    <tr>
+                        <td class="px-6 py-4">${b.bill_date}</td>
+                        <td class="px-6 py-4">${b.patient_name}</td>
+                        <td class="px-6 py-4 font-bold">৳${b.total_amount.toLocaleString()}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 rounded-full text-xs ${b.payment_status==='Paid'?'bg-green-100 text-green-800':'bg-yellow-100 text-yellow-800'}">
+                                ${b.payment_status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            ${b.payment_status !== 'Paid' ? `<button onclick="updateBillStatus(${b.bill_id}, 'Paid')" class="text-blue-600 hover:text-blue-900 text-sm font-medium"><i class="fas fa-check-circle mr-1"></i>Mark Paid</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else if (id === 'history') {
+                loadHistorySelects();
+            }
+        }
+
+        async function loadDoctorSummary() {
+            const params = `?doctor_id=${currentUser.doctor_id}`;
+            const [appts, adms] = await Promise.all([
+                fetch(API + '/appointments' + params + '&status=Scheduled').then(r => r.json()),
+                fetch(API + '/admissions' + params).then(r => r.json())
+            ]);
+            
+            document.getElementById('due-appointments-list').innerHTML = appts.length ? appts.map(a => `
+                <div class="flex justify-between items-center p-3 bg-blue-50 rounded border border-blue-100">
+                    <div>
+                        <p class="font-bold">${a.patient_name}</p>
+                        <p class="text-xs text-gray-500">${a.appointment_date} at ${a.appointment_time}</p>
+                    </div>
+                    <button onclick="updateAppointmentStatus(${a.appointment_id}, 'Completed')" class="text-blue-600 hover:text-blue-800"><i class="fas fa-check"></i></button>
+                </div>
+            `).join('') : '<p class="text-gray-500 text-sm italic">No due appointments.</p>';
+            
+            document.getElementById('my-admissions-list').innerHTML = adms.filter(a => a.status === 'Admitted').length ? adms.filter(a => a.status === 'Admitted').map(a => `
+                <div class="flex justify-between items-center p-3 bg-red-50 rounded border border-red-100">
+                    <div>
+                        <p class="font-bold">${a.patient_name}</p>
+                        <p class="text-xs text-gray-500">Room ${a.room_number}</p>
+                    </div>
+                    <span class="text-xs font-bold text-red-600">Admitted</span>
+                </div>
+            `).join('') : '<p class="text-gray-500 text-sm italic">No patients admitted under you.</p>';
+        }
+
+        function viewPatientHistory(patientId) {
+            showSection('history');
+            document.getElementById('history-patient-search').value = patientId;
+            fetchMedicalHistory(patientId);
+        }
+
+        async function fetchMedicalHistory(patientId, search = '') {
+            try {
+                const params = new URLSearchParams();
+                if (currentUser.role === 'Doctor') params.append('doctor_id', currentUser.doctor_id);
+                if (search) params.append('search', search);
+                
+                let url = `${API}/medical-records?${params.toString()}`;
+                if (patientId) {
+                    url = `${API}/patients/${patientId}/records?${params.toString()}`;
+                }
+
+                const res = await fetch(url);
+                const records = await res.json();
+                const container = document.getElementById('history-container');
+                if (records.length === 0) {
+                    container.innerHTML = '<div class="bg-white p-8 text-center text-gray-500 rounded-lg shadow-md">No medical records found for this patient.</div>';
+                } else {
+                    container.innerHTML = records.map(r => `
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h5 class="text-lg font-bold text-blue-600">${r.diagnosis}</h5>
+                                    <p class="text-sm text-gray-500">Recorded on: ${r.record_date}</p>
+                                </div>
+                                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">Dr. ${r.doctor_name}</span>
+                            </div>
+                            <div class="space-y-2">
+                                <p><strong>Treatment:</strong> ${r.treatment}</p>
+                                <p class="text-gray-600 italic text-sm">"${r.notes || 'No additional notes'}"</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadHistorySelects() {
+            const doctorQuery = currentUser.role === 'Doctor' ? `?doctor_id=${currentUser.doctor_id}` : '';
+            const p = await fetch(API + '/patients' + doctorQuery).then(r => r.json());
+            const pOpts = '<option value="">Select Patient to View History</option>' + p.map(x => `<option value="${x.patient_id}">${x.first_name} ${x.last_name}</option>`).join('');
+            document.getElementById('history-patient-search').innerHTML = pOpts;
+        }
+
+        async function loadSelects() {
+            const doctorQuery = currentUser ? (currentUser.role === 'Doctor' ? `?doctor_id=${currentUser.doctor_id}` : '') : '';
+            const [p, d, r, dep, srv] = await Promise.all([
+                fetch(API + '/patients' + doctorQuery).then(r => r.json()),
+                fetch(API + '/doctors').then(r => r.json()),
+                fetch(API + '/rooms/available').then(r => r.json()),
+                fetch(API + '/departments').then(r => r.json()),
+                fetch(API + '/services').then(r => r.json())
+            ]);
+            
+            const pOpts = '<option value="">Select Patient</option>' + p.map(x => `<option value="${x.patient_id}">${x.first_name} ${x.last_name}</option>`).join('');
+            const dOpts = '<option value="">Select Doctor</option>' + d.map(x => `<option value="${x.doctor_id}">Dr. ${x.first_name} ${x.last_name}</option>`).join('');
+            
+            ['appt-patient-select', 'adm-patient-select', 'bill-patient-select', 'hist-patient-select'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = pOpts;
+            });
+            ['appt-doctor-select', 'adm-doctor-select', 'hist-doctor-select'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = dOpts;
+            });
+            
+            const depEl = document.getElementById('doctor-dep-select');
+            if (depEl) depEl.innerHTML = '<option value="">Select Dept</option>' + dep.map(x => `<option value="${x.department_id}">${x.department_name}</option>`).join('');
+            
+            const roomEl = document.getElementById('adm-room-select');
+            if (roomEl) roomEl.innerHTML = '<option value="">Select Room</option>' + r.map(x => `<option value="${x.room_id}">Room ${x.room_number} (${x.room_type})</option>`).join('');
+            
+            const srvEl = document.getElementById('services-list');
+            if (srvEl) srvEl.innerHTML = srv.map(x => `<div class="flex items-center"><input type="checkbox" name="srv" value="${x.service_id}" data-price="${x.cost}" class="mr-2"><span>${x.service_name} (৳${x.cost})</span></div>`).join('');
+        }
+
+        function addOtherChargeRow() {
+            const div = document.createElement('div');
+            div.className = 'flex gap-2';
+            div.innerHTML = `
+                <input type="text" placeholder="Description" class="form-input text-sm other-desc">
+                <input type="number" placeholder="Amount" class="form-input text-sm w-32 other-amount">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-600 px-2"><i class="fas fa-trash"></i></button>
+            `;
+            document.getElementById('others-list').appendChild(div);
+        }
+
+        async function submitForm(id, endpoint, modalId) {
+            const form = document.getElementById(id);
+            if (!form) return;
+            
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                let data = Object.fromEntries(new FormData(e.target).entries());
+                
+                if (id === 'billing-form') {
+                    const selected = Array.from(document.querySelectorAll('input[name="srv"]:checked')).map(cb => ({
+                        service_id: parseInt(cb.value),
+                        quantity: 1,
+                        unit_price: parseFloat(cb.dataset.price)
+                    }));
+                    
+                    const others = Array.from(document.querySelectorAll('.other-desc')).map((desc, i) => {
+                        const amount = document.querySelectorAll('.other-amount')[i].value;
+                        return desc.value && amount ? { description: desc.value, amount: parseFloat(amount) } : null;
+                    }).filter(x => x !== null);
+
+                    data = { patient_id: parseInt(data.patient_id), services: selected, others: others };
+                }
+
+                try {
+                    const res = await fetch(API + endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (res.ok) { 
+                        alert('Success!'); 
+                        closeModal(modalId); 
+                        form.reset();
+                        loadData('dashboard'); 
+                        loadData(modalId.split('-')[0] + 's');
+                    }
+                    else { const err = await res.json(); alert('Error: ' + err.error); }
+                } catch (err) { alert('Connection failed.'); }
+            });
+        }
+
+        submitForm('patient-form', '/patients', 'patient-modal');
+        submitForm('doctor-form', '/doctors', 'doctor-modal');
+        submitForm('appointment-form', '/appointments', 'appointment-modal');
+        submitForm('admission-form', '/admissions', 'admission-modal');
+        submitForm('billing-form', '/bills', 'billing-modal');
+        submitForm('history-form', '/medical-records', 'history-modal');
+
+        showSection('dashboard');
+    </script>
+</body>
+</html>
